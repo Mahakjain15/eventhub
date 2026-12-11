@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String
+  passwordHash String
+  logoUrl      String?
+  description  String?
+  createdAt    DateTime @default(now())
+  events       Event[]
+}
+
+model Event {
+  id               String   @id @default(cuid())
+  orgId            String
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name             String
+  slug             String   @unique
+  description      String
+  category         String
+  date             DateTime
+  startTime        String
+  endTime          String
+  mode             String   @default("offline") // online | offline
+  venue            String
+  organizerName    String
+  contactEmail     String
+  contactPhone     String?
+  bannerUrl        String?
+  logoUrl          String?
+  videoUrl         String?
+  status           String   @default("draft") // draft | published | closed | cancelled
+  theme            Json
+  maxRegistrations Int?
+  regStart         DateTime?
+  regEnd           DateTime?
+  createdAt        DateTime @default(now())
+  sections         EventSection[]
+  fields           FormField[]
+  tickets          TicketCategory[]
+  registrations    Registration[]
+  @@index([orgId])
+}
+
+model EventSection {
+  id      String  @id @default(cuid())
+  eventId String
+  event   Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type    String  // about | schedule | speakers | sponsors | venue | faq | contact
+  content Json    // { heading, body, items: [{a,b}] }
+  order   Int
+  enabled Boolean @default(true)
+  @@index([eventId])
+}
+
+model FormField {
+  id       String  @id @default(cuid())
+  eventId  String
+  event    Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  key      String
+  label    String
+  type     String  // text | textarea | email | phone | number | dropdown | radio | checkbox | date
+  required Boolean @default(false)
+  options  Json    @default("[]")
+  rules    Json    @default("{}") // { minLength, maxLength, min, max }
+  order    Int
+  @@index([eventId])
+}
+
+model TicketCategory {
+  id            String  @id @default(cuid())
+  eventId       String
+  event         Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name          String
+  quantity      Int
+  registrations Registration[]
+  @@index([eventId])
+}
+
+model Registration {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  eventId          String
+  event            Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketCategoryId String
+  ticket           TicketCategory @relation(fields: [ticketCategoryId], references: [id])
+  name             String
+  email            String
+  phone            String?
+  answers          Json
+  createdAt        DateTime @default(now())
+  @@index([eventId, createdAt])
+}
