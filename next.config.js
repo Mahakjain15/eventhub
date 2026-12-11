@@ -1,2 +1,5 @@
 /** @type {import('next').NextConfig} */
-module.exports = { experimental: { serverActions: { bodySizeLimit: "2mb" } } };
+module.exports = {
+  turbopack: { root: __dirname },
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
+};

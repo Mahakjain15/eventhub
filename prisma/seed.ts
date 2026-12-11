@@ -6,6 +6,13 @@ async function main() {
   const email = "demo@eventhub.dev";
   await prisma.organization.deleteMany({ where: { email } });
   const org = await prisma.organization.create({ data: { name: "Demo Tech Club", email, phone: "9876543210", passwordHash: await bcrypt.hash("Demo@1234", 10), description: "Demo organization for reviewers." } });
+  const adminEmail = process.env.ADMIN_EMAIL || "admin@eventhub.dev";
+  const adminPassword = process.env.ADMIN_PASSWORD || "Admin@1234";
+  await prisma.admin.upsert({
+    where: { email: adminEmail },
+    update: { name: "Platform Admin", passwordHash: await bcrypt.hash(adminPassword, 10) },
+    create: { name: "Platform Admin", email: adminEmail, passwordHash: await bcrypt.hash(adminPassword, 10) },
+  });
   const date = new Date(Date.now() + 30 * 86400000);
   await prisma.event.create({
     data: {
@@ -32,6 +39,6 @@ async function main() {
       ] },
     },
   });
-  console.log("Seeded. Login: demo@eventhub.dev / Demo@1234  ·  Public page: /event/techfest-2027");
+  console.log(`Seeded. Organization: demo@eventhub.dev / Demo@1234  ·  Admin: ${adminEmail} / ${adminPassword}  ·  Public page: /event/techfest-2027`);
 }
 main().finally(() => prisma.$disconnect());

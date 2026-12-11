@@ -24,6 +24,14 @@ export default function RegisterForm({ slug, fields, state, preview }: any) {
     router.push(`/event/${slug}/confirmation/${res.data.code}`);
   }
   const set = (k: string, v: any) => setA({ ...a, [k]: v });
+  const setFile = (k: string, file?: File) => {
+    if (!file) return set(k, "");
+    if (file.size > 1_000_000) return setError("File is too large. Choose a file smaller than 1 MB.");
+    const reader = new FileReader();
+    reader.onload = () => set(k, reader.result);
+    reader.onerror = () => setError("Could not read that file. Please choose it again.");
+    reader.readAsDataURL(file);
+  };
   return (
     <form onSubmit={submit} noValidate className="stack">
       {error && <div className="alert e" role="alert">{error}</div>}
@@ -40,7 +48,8 @@ export default function RegisterForm({ slug, fields, state, preview }: any) {
         return (
           <div key={f.key}>
             <label htmlFor={id}>{f.label}{f.required && <span aria-hidden> *</span>}</label>
-            {f.type === "textarea" ? <textarea id={id} value={v || ""} onChange={(e) => set(f.key, e.target.value)} />
+            {f.type === "file" ? <input id={id} className="input" type="file" onChange={(e) => setFile(f.key, e.target.files?.[0])} />
+              : f.type === "textarea" ? <textarea id={id} value={v || ""} onChange={(e) => set(f.key, e.target.value)} />
               : f.type === "dropdown" ? <select id={id} value={v || ""} onChange={(e) => set(f.key, e.target.value)}><option value="">Select…</option>{opts.map((o) => <option key={o}>{o}</option>)}</select>
               : f.type === "radio" ? opts.map((o) => <label className="opt" key={o}><input type="radio" name={id} checked={v === o} onChange={() => set(f.key, o)} />{o}</label>)
               : f.type === "checkbox" ? opts.map((o) => <label className="opt" key={o}><input type="checkbox" checked={(v || []).includes(o)} onChange={(e) => set(f.key, e.target.checked ? [...(v || []), o] : (v || []).filter((x: string) => x !== o))} />{o}</label>)

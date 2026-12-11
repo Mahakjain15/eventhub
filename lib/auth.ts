@@ -7,17 +7,22 @@ const secret = () => new TextEncoder().encode(process.env.JWT_SECRET || "dev-onl
 
 export async function createSession(orgId: string) {
   const token = await new SignJWT({ orgId }).setProtectedHeader({ alg: "HS256" }).setExpirationTime("7d").sign(secret());
-  cookies().set("token", token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 7 });
+  const store = await cookies();
+  store.set("token", token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 7 });
 }
-export function destroySession() { cookies().delete("token"); }
+export async function destroySession() {
+  const store = await cookies();
+  store.delete("token");
+}
 
 export async function getOrg() {
-  const t = cookies().get("token")?.value;
+  const store = await cookies();
+  const t = store.get("token")?.value;
   if (!t) return null;
   try {
     const { payload } = await jwtVerify(t, secret());
     return await prisma.organization.findUnique({
-      where: { id: payload.orgId as string },
+      where: { id: payload.orgId as string, active: true },
       select: { id: true, name: true, email: true, logoUrl: true },
     });
   } catch { return null; }

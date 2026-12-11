@@ -6,10 +6,11 @@ import { validateAnswers } from "@/lib/formValidate";
 import { regCode, fmtDate } from "@/lib/utils";
 import { sendMail } from "@/lib/mail";
 
-export async function POST(req: Request, { params }: { params: { slug: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const body = await req.json().catch(() => null);
   if (!body || typeof body.ticketCategoryId !== "string" || typeof body.answers !== "object") return fail("Invalid request.");
-  const event = await prisma.event.findUnique({ where: { slug: params.slug }, include: { fields: { orderBy: { order: "asc" } }, tickets: true } });
+  const event = await prisma.event.findUnique({ where: { slug }, include: { fields: { orderBy: { order: "asc" } }, tickets: true } });
   if (!event || ["draft", "cancelled"].includes(event.status)) return fail("Event not found.", 404);
 
   const { errors, clean } = validateAnswers(event.fields as any, body.answers);

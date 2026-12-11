@@ -11,18 +11,29 @@ export default function BuilderTab({ event }: any) {
   const r = useRouter();
   const [theme, setTheme] = useState<any>({ ...DEFAULT_THEME, ...event.theme });
   const [banner, setBanner] = useState<string | null>(event.bannerUrl);
+  const [images, setImages] = useState<string[]>(Array.isArray(event.images) ? event.images.filter((x: any) => typeof x === "string") : []);
   const [secs, setSecs] = useState<any[]>(event.sections.map((s: any) => ({ type: s.type, enabled: s.enabled, content: { heading: "", body: "", items: [], ...s.content } })));
   const [openIdx, setOpenIdx] = useState<number | null>(null);
+  const [dragged, setDragged] = useState<number | null>(null);
   const [showPrev, setShowPrev] = useState(false);
   const [m, setM] = useState<any>(null); const [busy, setBusy] = useState(false);
   const t = (k: string, v: any) => setTheme({ ...theme, [k]: v });
   const upd = (i: number, p: any) => setSecs(secs.map((s, j) => (j === i ? { ...s, ...p } : s)));
   const updC = (i: number, p: any) => upd(i, { content: { ...secs[i].content, ...p } });
   const move = (i: number, d: number) => { const a = [...secs]; const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; setSecs(a); setOpenIdx(j); };
+  const drop = (i: number) => {
+    if (dragged == null || dragged === i) return;
+    const a = [...secs];
+    const [item] = a.splice(dragged, 1);
+    a.splice(i, 0, item);
+    setSecs(a);
+    setOpenIdx(i);
+    setDragged(null);
+  };
 
   async function save() {
     setM(null); setBusy(true);
-    const a = await call(`/api/events/${event.id}`, "PATCH", { theme, bannerUrl: banner });
+    const a = await call(`/api/events/${event.id}`, "PATCH", { theme, bannerUrl: banner, images });
     const b = a.ok ? await call(`/api/events/${event.id}/sections`, "PUT", secs) : a;
     setBusy(false); setM(b.ok ? { t: "s", text: "Landing page saved." } : { t: "e", text: b.error }); if (b.ok) r.refresh();
   }
@@ -44,13 +55,23 @@ export default function BuilderTab({ event }: any) {
               <div><label>Text color</label><input type="color" value={theme.text} onChange={(e) => t("text", e.target.value)} /></div>
             </div>
             <ImageInput label="Banner image" value={banner} onChange={setBanner} />
+            <div>
+              <label>Gallery images (up to 6)</label>
+              {images.map((image, i) => (
+                <div className="item" key={i} style={{ marginBottom: ".65rem" }}>
+                  <ImageInput label={`Gallery image ${i + 1}`} value={image} onChange={(x) => setImages(images.map((v, j) => j === i ? x || "" : v).filter(Boolean))} />
+                  <button type="button" className="btn danger sm" onClick={() => setImages(images.filter((_, j) => j !== i))}>Remove image</button>
+                </div>
+              ))}
+              {images.length < 6 && <ImageInput label="Add gallery image" value={null} onChange={(x) => x && setImages([...images, x])} />}
+            </div>
             <div><label>Page heading (blank = event name)</label><input className="input" value={theme.heading} onChange={(e) => t("heading", e.target.value)} /></div>
             <div><label>Subheading</label><input className="input" value={theme.subheading} onChange={(e) => t("subheading", e.target.value)} /></div>
             <div><label>Highlights (one per line, max 8)</label><textarea value={(theme.highlights || []).join("\n")} onChange={(e) => t("highlights", e.target.value.split("\n").slice(0, 8))} /></div>
           </div>
           <div className="card stack"><h2>Sections</h2>
             {secs.map((s, i) => { const meta = SECTION_META[s.type]; return (
-              <div className="item stack" key={i} style={{ opacity: s.enabled ? 1 : .6 }}>
+              <div className="item stack" key={i} draggable onDragStart={() => setDragged(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragged(null)} style={{ opacity: s.enabled ? 1 : .6 }}>
                 <div className="row between"><b>{s.content.heading || meta.label}</b>
                   <div className="row"><button className="btn secondary sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">Up</button><button className="btn secondary sm" disabled={i === secs.length - 1} onClick={() => move(i, 1)} aria-label="Move down">Down</button>
                     <button className="btn secondary sm" onClick={() => setOpenIdx(openIdx === i ? null : i)}>{openIdx === i ? "Close" : "Edit"}</button></div></div>

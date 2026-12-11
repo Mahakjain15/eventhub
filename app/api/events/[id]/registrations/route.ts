@@ -8,8 +8,9 @@ const csvCell = (v: any) => {
   return `"${s.replace(/"/g, '""')}"`;
 };
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const r = await withOwnedEvent(params.id, { fields: { orderBy: { order: "asc" } } });
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const r = await withOwnedEvent(id, { fields: { orderBy: { order: "asc" } } });
   if (r.error) return r.error;
   const u = new URL(req.url).searchParams;
   const q = u.get("q")?.trim(), ticket = u.get("ticket"), from = u.get("from"), to = u.get("to");

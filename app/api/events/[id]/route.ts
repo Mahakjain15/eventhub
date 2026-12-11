@@ -2,8 +2,9 @@ import { prisma } from "@/lib/db";
 import { fail, ok, withOwnedEvent, zodMessage } from "@/lib/api";
 import { eventPatchSchema } from "@/lib/schemas";
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const r = await withOwnedEvent(params.id);
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const r = await withOwnedEvent(id);
   if (r.error) return r.error;
   const p = eventPatchSchema.safeParse(await req.json().catch(() => null));
   if (!p.success) return fail(zodMessage(p.error));
@@ -25,8 +26,9 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   });
   return ok();
 }
-export async function DELETE(_: Request, { params }: { params: { id: string } }) {
-  const r = await withOwnedEvent(params.id);
+export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const r = await withOwnedEvent(id);
   if (r.error) return r.error;
   await prisma.event.delete({ where: { id: r.event.id } });
   return ok();

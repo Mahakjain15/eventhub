@@ -2,8 +2,9 @@ import { prisma } from "@/lib/db";
 import { fail, ok, withOwnedEvent, zodMessage } from "@/lib/api";
 import { ticketsSchema } from "@/lib/schemas";
 
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
-  const r = await withOwnedEvent(params.id);
+export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const r = await withOwnedEvent(id);
   if (r.error) return r.error;
   const p = ticketsSchema.safeParse(await req.json().catch(() => null));
   if (!p.success) return fail(zodMessage(p.error));

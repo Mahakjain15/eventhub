@@ -37,6 +37,7 @@ export default function EventPage({ event, sections, fields, state, preview = fa
             </section>);
         })}
         {video && <section className="sec"><iframe className="video" src={video} title="Event video" allowFullScreen /></section>}
+        {event.images?.length > 0 && <section className="sec"><h2>Gallery</h2><div className="gallery">{event.images.map((src: string, i: number) => <img key={i} src={src} alt={`${event.name} gallery ${i + 1}`} />)}</div></section>}
         <section className="reg" id="register">
           <h2>Register</h2>
           <div className="reg-card"><RegisterForm slug={event.slug} fields={fields} state={state} preview={preview} /></div>

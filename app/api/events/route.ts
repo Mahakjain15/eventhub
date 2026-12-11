@@ -17,7 +17,22 @@ export async function POST(req: Request) {
   const d = p.data;
   const event = await prisma.event.create({
     data: {
-      ...d, orgId: org.id, date: new Date(d.date), slug: await uniqueSlug(d.name), contactPhone: d.contactPhone || null, videoUrl: d.videoUrl || null,
+      orgId: org.id,
+      name: d.name,
+      description: d.description,
+      category: d.category,
+      date: new Date(d.date),
+      startTime: d.startTime,
+      endTime: d.endTime,
+      mode: d.mode,
+      venue: d.venue,
+      organizerName: d.organizerName,
+      contactEmail: d.contactEmail,
+      contactPhone: d.contactPhone || null,
+      bannerUrl: d.bannerUrl || null,
+      logoUrl: d.logoUrl || null,
+      videoUrl: d.videoUrl || null,
+      slug: await uniqueSlug(d.name),
       theme: DEFAULT_THEME,
       fields: { create: defaultFields },
       tickets: { create: [{ name: "General", quantity: 100 }] },

@@ -35,3 +35,9 @@ test("closes when ended, closed, draft or sold out", () => {
   assert.equal(regState(base, { g: 5, v: 5 }).open, false);
 });
 test("slugify", () => assert.equal(slugify("TechFest 2027!"), "techfest-2027"));
+test("file upload validation", () => {
+  const fileFields = [{ key: "resume", label: "Resume", type: "file", required: true }];
+  assert.ok(validateAnswers(fileFields, { resume: "not-a-file" }).errors.resume);
+  assert.deepEqual(validateAnswers(fileFields, { resume: "data:application/pdf;base64,AAAA" }).errors, {});
+  assert.ok(validateAnswers(fileFields, { resume: `data:application/pdf;base64,${"A".repeat(1_500_001)}` }).errors.resume);
+});

@@ -22,6 +22,7 @@ export const eventPatchSchema = eventSchema.partial().extend({
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and dashes").min(3).max(60).optional(),
   maxRegistrations: z.number().int().min(1).nullable().optional(),
   regStart: z.string().nullable().optional(), regEnd: z.string().nullable().optional(),
+  images: z.array(img).max(6).optional(),
   theme: z.object({
     template: z.enum(["classic", "split"]), primary: z.string().regex(/^#[0-9a-fA-F]{6}$/), background: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     text: z.string().regex(/^#[0-9a-fA-F]{6}$/), font: z.enum(["sans", "serif", "mono"]),
@@ -34,7 +35,7 @@ export const sectionsSchema = z.array(z.object({
 })).max(30);
 export const fieldsSchema = z.array(z.object({
   label: z.string().trim().min(1).max(80),
-  type: z.enum(["text", "textarea", "email", "phone", "number", "dropdown", "radio", "checkbox", "date"]),
+  type: z.enum(["text", "textarea", "email", "phone", "number", "dropdown", "radio", "checkbox", "date", "file"]),
   required: z.boolean(), options: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
   rules: z.object({ minLength: z.any().optional(), maxLength: z.any().optional(), min: z.any().optional(), max: z.any().optional() }).default({}),
 })).min(1, "Keep at least one field").max(30);

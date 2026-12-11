@@ -4,16 +4,25 @@ import { useRouter } from "next/navigation";
 import { call } from "@/lib/client";
 import Msg from "./Msg";
 
-const TYPES = ["text", "textarea", "email", "phone", "number", "dropdown", "radio", "checkbox", "date"];
-const LABEL: any = { text: "Short text", textarea: "Long text", email: "Email", phone: "Phone", number: "Number", dropdown: "Dropdown", radio: "Radio", checkbox: "Checkbox", date: "Date" };
+const TYPES = ["text", "textarea", "email", "phone", "number", "dropdown", "radio", "checkbox", "date", "file"];
+const LABEL: any = { text: "Short text", textarea: "Long text", email: "Email", phone: "Phone", number: "Number", dropdown: "Dropdown", radio: "Radio", checkbox: "Checkbox", date: "Date", file: "File upload" };
 const PRESETS = ["College / University", "Course / Branch", "Year of study", "Company", "Designation", "Age", "Gender", "Address"];
 
 export default function FormTab({ event }: any) {
   const r = useRouter();
   const [rows, setRows] = useState<any[]>(event.fields.map((f: any) => ({ label: f.label, type: f.type, required: f.required, options: f.options || [], rules: f.rules || {} })));
+  const [dragged, setDragged] = useState<number | null>(null);
   const [m, setM] = useState<any>(null);
   const upd = (i: number, p: any) => setRows(rows.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const move = (i: number, d: number) => { const a = [...rows]; const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; setRows(a); };
+  const drop = (i: number) => {
+    if (dragged == null || dragged === i) return;
+    const a = [...rows];
+    const [item] = a.splice(dragged, 1);
+    a.splice(i, 0, item);
+    setRows(a);
+    setDragged(null);
+  };
   const add = (label = "", type = "text") => setRows([...rows, { label, type, required: false, options: type === "dropdown" ? ["Option 1"] : [], rules: {} }]);
   async function save() {
     setM(null);
@@ -28,7 +37,7 @@ export default function FormTab({ event }: any) {
       {rows.map((x, i) => {
         const hasOpts = ["dropdown", "radio", "checkbox"].includes(x.type);
         return (
-          <div className="item stack" key={i}>
+          <div className="item stack" key={i} draggable onDragStart={() => setDragged(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragged(null)}>
             <div className="row">
               <div style={{ flex: 2, minWidth: 160 }}><label>Label</label><input className="input" value={x.label} onChange={(e) => upd(i, { label: e.target.value })} /></div>
               <div style={{ flex: 1, minWidth: 130 }}><label>Type</label><select value={x.type} onChange={(e) => upd(i, { type: e.target.value, options: ["dropdown", "radio", "checkbox"].includes(e.target.value) && !x.options.length ? ["Option 1"] : x.options })}>{TYPES.map((t) => <option key={t} value={t}>{LABEL[t]}</option>)}</select></div>
